@@ -882,6 +882,11 @@
   // 50%×0 + 35%×1.5 + 10%×4 + 5%×25 = 2.175 min
   const DELAY_EV = 2.175;
 
+  // ── Microsoft Forms submission ───────────────────────────────────────────
+  const FORM_URL  = "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=6Ul7XdJQ3EC6sRSi2QNULMsO63SKsq1LteI-l4eKGz5UNFY3MjRHMUlXSkpNV0NaRDJDUzVDT09EOS4u";
+  const FIELD_ID  = "r31ea5186f99c47ae9f87bf251454756f";
+  const FORMS_CHAR_LIMIT = 4000;
+
   if (DEV_MODE) {
     const btn = document.createElement('button');
     btn.id = 'btn-autofill';
@@ -2021,10 +2026,23 @@
       <div style="background:#f9f9f9;border-radius:10px;padding:12px 14px;margin-bottom:16px">
         <div class="ws-row"><span><strong>Final EUR balance</strong></span><strong style="color:${balColor}">${balSign}€${Math.abs(expState.eurBalance).toFixed(2)}</strong></div>
       </div>
-      <div style="display:flex;gap:8px">
-        <button onclick="exportCSV()" class="btn-primary" style="flex:1">⬇ Download CSV</button>
+      <div style="display:flex;gap:8px;flex-direction:column">
+        <button id="btn-submit-forms" onclick="submitToForms()" class="btn-primary" style="flex:1">→ Submit your responses</button>
+        <button id="btn-csv-fallback" onclick="exportCSV()" class="btn-primary" style="flex:1;display:${DEV_MODE ? '' : 'none'}">⬇ Download CSV${DEV_MODE ? ' (dev)' : ''}</button>
+        ${DEV_MODE ? '<div id="enc-size-info" style="font-size:0.75rem;color:#aaa;text-align:center;margin-top:2px">Measuring encoded size…</div>' : ''}
       </div>
     `;
+    if (DEV_MODE) {
+      compressToBase64url(buildCSVText()).then(enc => {
+        const url = new URL(FORM_URL);
+        url.searchParams.set(FIELD_ID, enc);
+        const el = document.getElementById('enc-size-info');
+        const ok = enc.length <= FORMS_CHAR_LIMIT;
+        if (el) el.innerHTML =
+          `Encoded: <strong style="color:${ok ? '#16a34a' : '#dc2626'}">${enc.length}</strong> / ${FORMS_CHAR_LIMIT} chars &nbsp;|&nbsp; ` +
+          `URL: ${url.toString().length} chars &nbsp; ${ok ? '✓' : '⚠ EXCEEDS LIMIT'}`;
+      });
+    }
   }
 
   function renderWeekSummary(s) {
@@ -2086,7 +2104,7 @@
     return [keys.join(','), ...rows.map(r => keys.map(k => esc(r[k])).join(','))].join('\n');
   }
 
-  function exportCSV() {
+  function buildCSVText() {
     const s = surveySnapshot ?? {};
 
     const surveyCSV = toCSV([{
@@ -2143,10 +2161,58 @@
       mode:                t.mode,
     })));
 
-    const combined = `### SURVEY\n${surveyCSV}\n\n### TRIPS\n${tripsCSV}`;
+    return `### SURVEY\n${surveyCSV}\n\n### TRIPS\n${tripsCSV}`;
+  }
+
+  function exportCSV() {
+    const combined = buildCSVText();
     downloadFile(combined, `moco_${sessionId}.csv`, 'text/csv');
     const btn = document.getElementById('btn-back-to-start');
     if (btn) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
+  }
+
+  // ── Compression / Forms submission ───────────────────────────────────────
+
+  async function compressToBase64url(text) {
+    const input = new TextEncoder().encode(text);
+    const cs = new CompressionStream('deflate-raw');
+    const w = cs.writable.getWriter();
+    w.write(input);
+    w.close();
+    const buf = await new Response(cs.readable).arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function submitToForms() {
+    const btn = document.getElementById('btn-submit-forms');
+    if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
+    try {
+      const csv     = buildCSVText();
+      const encoded = await compressToBase64url(csv);
+
+      if (encoded.length > FORMS_CHAR_LIMIT) {
+        if (btn) { btn.disabled = false; btn.textContent = '→ Submit your responses'; }
+        alert(
+          `Your data could not be submitted automatically.\n\n` +
+          `Encoded size: ${encoded.length} characters (limit: ${FORMS_CHAR_LIMIT}).\n\n` +
+          `Please use the "Download CSV" button and send the file to the researcher directly.`
+        );
+        // unlock CSV download as fallback
+        const csvBtn = document.getElementById('btn-csv-fallback');
+        if (csvBtn) { csvBtn.style.display = ''; }
+        return;
+      }
+
+      const url = new URL(FORM_URL);
+      url.searchParams.set(FIELD_ID, encoded);
+      window.location.href = url.toString();
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = '→ Submit your responses'; }
+      alert('Error preparing submission: ' + e.message);
+    }
   }
 
   function exportJSON() {
