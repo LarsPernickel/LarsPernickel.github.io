@@ -447,9 +447,23 @@
     #s-exp-tutorial.active { display: flex; flex-direction: column; }
     .error-msg { color: #c0392b; font-size: 0.82rem; margin-top: 10px; }
     .centered { text-align: center; }
+    /* busy overlay (shown while the trips are generated) */
+    #busy-overlay { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px; background: rgba(255,255,255,0.92); text-align: center; padding: 24px; }
+    #busy-overlay.show { display: flex; }
+    #busy-overlay .busy-spinner { width: 44px; height: 44px; border: 4px solid #e5e5e5; border-top-color: #1a1a1a;
+      border-radius: 50%; animation: busy-spin 0.9s linear infinite; }
+    #busy-overlay .busy-text { font-size: 0.95rem; color: #333; line-height: 1.5; max-width: 320px; }
+    #busy-overlay .busy-sub { font-size: 0.8rem; color: #888; }
+    @keyframes busy-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+
+<div id="busy-overlay" role="status" aria-live="polite">
+  <div class="busy-spinner"></div>
+  <div class="busy-text">Generating your personal trips…<div class="busy-sub">This can take a few seconds. Please do not close or reload the page.</div></div>
+</div>
 
 <!-- ── Welcome ─────────────────────────────────────────────────────────── -->
 <div class="card screen active centered" id="s-welcome">
@@ -728,7 +742,7 @@
   </div>
 
   <div id="err-4" class="error-msg hidden">Please complete all fields.</div>
-  <button class="btn-primary" onclick="finishSurvey()">Continue →</button>
+  <button class="btn-primary" onclick="finishSurveyUI()">Continue →</button>
 </div>
 
 <!-- ── Schedule ─────────────────────────────────────────────────────────── -->
@@ -867,7 +881,7 @@
     C: [1.00, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80],
   };
 
-  const GROUP_PRICES = { A: 0.33, B: 1.08, C: 1.64 };
+  const GROUP_PRICES = { A: 0, B: 1.08, C: 1.64 };
 
   // Expected value of the delay distribution (hardcoded for mean-preservation).
   // 48.65%×0 + 36.40%×1.5 + 11.70%×4 + 3.25%×18 = 1.599 min
@@ -921,14 +935,13 @@
       age:             q('age'),
       gender:          q('gender'),
       occupation:      q('occupation'),
-      occupationOther: val('occupation-other'),
+      occupationOther: q('occupation') === 'other' ? val('occupation-other') : '',   // ignore text typed before switching away from 'other'
       householdSize:   val('household-size'),
       income:          q('income'),
       ptTicket:        q('pt-ticket'),
-      ptTicketOther:   val('pt-ticket-other'),
+      ptTicketOther:   q('pt-ticket') === 'other' ? val('pt-ticket-other') : '',
       hasCar:          q('has-car'),
-      carType:         q('car-type'),
-      carFuel:         null,
+      carType:         q('has-car') === 'yes' ? q('car-type') : null,   // car-type may still be checked after switching to 'no'
       hasBike:         q('has-bike'),
       diary: {
         work:         { frequency: val('freq-work'),     times: [...diaryTimes.work] },
@@ -980,7 +993,6 @@
     if (name === 'has-car') {
       const isCar = e.target.value === 'yes';
       document.getElementById('q-car-type').classList.toggle('hidden', !isCar);
-      document.getElementById('q-car-fuel')?.classList.toggle('hidden', !isCar);
     }
   });
 
@@ -1015,7 +1027,7 @@
   const validators = {
     's-about-you': () => q('age') && q('gender') && q('occupation'),
     's-household': () => { const n = val('household-size'); return n && parseInt(n) >= 1 && q('income') && q('pt-ticket'); },
-    's-car':       () => { const c = q('has-car'); return c && (c === 'no' || !!q('car-type')); },
+    's-car':       () => { const c = q('has-car'); return c && (c === 'no' || !!q('car-type')) && !!q('has-bike'); },
     's-diary':     () => { const f = val('freq-work'); const d = parseFloat(document.getElementById('dist-home-work')?.value); return !!f && diaryTimes.work.length > 0 && diaryTimes['home-arrival'].length > 0 && !isNaN(d) && d > 0 && d <= 200; }
   };
   const errIds = { 's-about-you':'err-1', 's-household':'err-2', 's-car':'err-3', 's-diary':'err-4' };
@@ -1024,6 +1036,26 @@
     const ok = validators[cur]?.();
     document.getElementById(errIds[cur]).classList.toggle('hidden', !!ok);
     if (ok) show(nxt);
+  }
+
+  // Button handler: validate first (shows the hints), then show a busy overlay so the page does not look
+  // frozen while the 16 weeks of trips are generated. finishSurvey() itself stays synchronous.
+  let _surveyBusy = false;
+  function finishSurveyUI() {
+    if (_surveyBusy) return;
+    if (!validators['s-diary']?.()) { finishSurvey(); return; }
+    _surveyBusy = true;
+    const overlay = document.getElementById('busy-overlay');
+    overlay.classList.add('show');
+    setTimeout(() => {                      // let the browser paint the overlay before the heavy work starts
+      try { finishSurvey(); }
+      finally {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          overlay.classList.remove('show');
+          _surveyBusy = false;
+        }));
+      }
+    }, 60);
   }
 
   function finishSurvey() {
@@ -1602,14 +1634,14 @@
       day:                 DAYS[expState.dayIndex],
       phase:               PHASES[expState.weekIndex].label,
       weekly_budget:       PHASES[expState.weekIndex].moco,
-      weekly_price:        expState.weekPrice,
+      daily_price:         expState.weekPrice,
       moco_balance_before: +expState.weekMoco.toFixed(2),
       eur_balance_before:  +expState.eurBalance.toFixed(4),
       distance_km:         dist,
-      depart_time:         outbound.time,
-      depart_weather:      wOut.l,
-      depart_temp_c:       wOut.t,
-      return_time:         ret.time,
+      outbound_arrival_time:         outbound.time,
+      outbound_weather:      wOut.l,
+      outbound_temp_c:       wOut.t,
+      return_arrival_time:         ret.time,
       return_weather:      wRet.l,
       return_temp_c:       wRet.t,
       car_moco_per_km:     MODES.find(m => m.id === 'car').mocoKm,
@@ -1621,11 +1653,11 @@
       mode:                selectedMode,
       moco_cost:           +mocoUsed.toFixed(4),
       travel_min:          travelMin,
-      depart_travel_min:   departMin,
+      outbound_travel_min:   departMin,
       return_travel_min:   returnMin,
-      car_depart_min:      times['car'].out,
-      pt_depart_min:       times['pt'].out,
-      bike_depart_min:     times['bike'].out,
+      car_outbound_min:      times['car'].out,
+      pt_outbound_min:       times['pt'].out,
+      bike_outbound_min:     times['bike'].out,
       week_schedule:       weekSchedule,
       history_this_week:   historyThisWeek,
       prev_week_summary:   prevWeekSummary,
@@ -1730,7 +1762,7 @@
     sessionId = Math.random().toString(36).slice(2, 10).toUpperCase();
     tripLog = [];
     surveySnapshot = getSurveyData();
-    const carType = q('car-type') ?? 'unknown';
+    const carType = (q('has-car') === 'yes' ? q('car-type') : null) ?? 'unknown';
     MODES.find(m => m.id === 'car').mocoKm = (MOCO_PER_KM[carType] ?? MOCO_PER_KM.unknown) / 10;
 
     const carMocoKm = MODES.find(m => m.id === 'car').mocoKm;
@@ -1757,7 +1789,7 @@
     const _returnMin0 = carTravelMin(_dist0, 0, _chain0[1].time);
     tripLog.push({ week: 1, day: DAYS[_d0],
       travel_min:        _departMin0 + _returnMin0,
-      depart_travel_min: _departMin0,
+      outbound_travel_min: _departMin0,
       return_travel_min: _returnMin0,
       moco_cost:         +(_dist0 * 2 * _carMode.mocoKm).toFixed(4) });
     if (expState.dayIndex === _d0) {
@@ -1870,7 +1902,7 @@
         let tMin = null;
         if (isPast) {
           const log = tripLog.find(t => t.week === m.weekIndex+1 && t.day === DAYS[di]);
-          if (log) tMin = legType === 'out' ? log.depart_travel_min : log.return_travel_min;
+          if (log) tMin = legType === 'out' ? log.outbound_travel_min : log.return_travel_min;
         }
         const data = ` data-rush="1"${isPast ? ' data-past="1"' : ''}${isHl ? ' data-hl="1"' : ''}${tMin !== null ? ` data-tmin="${tMin}"` : ''}`;
         return `<div class="mini-trip-arrow"${data}></div>`;
@@ -1987,7 +2019,7 @@
     document.getElementById('exp-wallet').innerHTML = [
       { label: 'MoCo balance', value: m.wallet.moco.toLocaleString() },
       { label: 'EUR balance',  value: `€${m.wallet.eur.toFixed(2)}` },
-      { label: 'Weekly price', value: `€${m.wallet.weeklyPrice.toFixed(2)}/MoCo` },
+      { label: 'Daily price', value: `€${m.wallet.weeklyPrice.toFixed(2)}/MoCo` },
     ].map(w => `<div class="wallet-cell"><div class="w-label">${w.label}</div><div class="w-value">${w.value}</div></div>`).join('');
 
     // Modes
@@ -2084,7 +2116,7 @@
     document.getElementById('ws-title').textContent = `Week ${s.weekIndex + 1} of 16: Summary`;
     const hasSurplus  = s.leftoverMoco > 0.001;
     const mocoSign    = hasSurplus ? '+' : '−';
-    const mocoVal     = hasSurplus ? s.leftoverMoco : (s.eurBought / s.weekPrice);
+    const mocoVal     = hasSurplus ? s.leftoverMoco : Math.max(0, s.totalMoco - s.allocation);   // not eurBought/price: price can be 0 (group A)
     const mocoColor   = hasSurplus ? '#16a34a' : '#dc2626';
     const mocoLabel   = hasSurplus ? 'Surplus' : 'Shortfall';
     const netSign     = s.eurNet >= 0 ? '+' : '−';
@@ -2119,7 +2151,7 @@
         <div class="ws-row"><span style="color:${mocoColor};font-weight:600">= ${mocoLabel}</span><strong style="color:${mocoColor}">${mocoSign} ${mocoVal.toFixed(1)} MoCo</strong></div>
       </div>
       <div style="background:#f9f9f9;border-radius:10px;padding:12px 14px">
-        <div class="ws-row"><span>Week price</span><strong>€${s.weekPrice.toFixed(2)} / MoCo</strong></div>
+        <div class="ws-row"><span>Price on last day</span><strong>€${s.weekPrice.toFixed(2)} / MoCo</strong></div>
         <div class="ws-row" style="border-top:1px solid #eee;padding-top:6px;margin-top:4px"><span>EUR balance change</span><strong style="color:${netColor}">${netSign} €${Math.abs(s.eurNet).toFixed(2)}</strong></div>
       </div>
     `;
@@ -2157,7 +2189,6 @@
       pt_ticket_other:         s.ptTicketOther ?? '',
       has_car:                 s.hasCar ?? '',
       car_type:                s.carType ?? '',
-      car_fuel:                s.carFuel ?? '',
       has_bike:                s.hasBike ?? '',
       diary_work_freq:         s.diary?.work?.frequency ?? '',
       diary_work_times:        (s.diary?.work?.times ?? []).join(';'),
@@ -2173,14 +2204,14 @@
       day:                 t.day,
       phase:               t.phase,
       weekly_budget:       t.weekly_budget,
-      weekly_price:        t.weekly_price,
+      daily_price:         t.daily_price,
       moco_balance_before: t.moco_balance_before,
       eur_balance_before:  t.eur_balance_before,
       distance_km:         t.distance_km,
-      depart_time:         t.depart_time,
-      depart_weather:      t.depart_weather,
-      depart_temp_c:       t.depart_temp_c,
-      return_time:         t.return_time,
+      outbound_arrival_time:         t.outbound_arrival_time,
+      outbound_weather:      t.outbound_weather,
+      outbound_temp_c:       t.outbound_temp_c,
+      return_arrival_time:         t.return_arrival_time,
       return_weather:      t.return_weather,
       return_temp_c:       t.return_temp_c,
       car_moco_per_km:     t.car_moco_per_km,
@@ -2190,7 +2221,7 @@
       bike_moco_per_km:    0,
       bike_moco_cost:      0,
       travel_min:          t.travel_min,
-      depart_travel_min:   t.depart_travel_min,
+      outbound_travel_min:   t.outbound_travel_min,
       return_travel_min:   t.return_travel_min,
       ...(compact ? {} : {
         week_schedule:     t.week_schedule,
@@ -2198,9 +2229,9 @@
         prev_week_summary: t.prev_week_summary,
       }),
       mode:                t.mode,
-      car_depart_min:      t.car_depart_min,
-      pt_depart_min:       t.pt_depart_min,
-      bike_depart_min:     t.bike_depart_min,
+      car_outbound_min:      t.car_outbound_min,
+      pt_outbound_min:       t.pt_outbound_min,
+      bike_outbound_min:     t.bike_outbound_min,
     })));
 
     return `### SURVEY\n${surveyCSV}\n\n### TRIPS\n${tripsCSV}`;
@@ -2318,7 +2349,7 @@
   }
 
   {
-    const _obs = new ResizeObserver(() => requestAnimationFrame(drawArrows));
+    const _obs = new ResizeObserver(() => requestAnimationFrame(() => drawArrows()));   // (rAF would pass its timestamp as the grid element)
     _obs.observe(document.getElementById('exp-mini-grid'));
   }
 
