@@ -485,9 +485,9 @@
       .guide-card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
       .guide-card-view { padding: 10px; max-width: none; }
       /* mode rows must fit a phone (also used on the real experiment screen) */
-      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 56px 34px 72px; padding: 0 10px 6px 30px; gap: 5px; font-size: 0.66rem; }
-      .mode-option { grid-template-columns: minmax(0, 1fr) 56px 34px 72px; gap: 5px; padding: 12px 10px; min-height: 52px; font-size: 0.82rem; }
-      .mode-travel-time, .mode-moco-km { font-size: 0.8rem; }
+      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 62px 30px 78px; padding: 0 8px 6px 30px; gap: 4px; font-size: 0.66rem; }
+      .mode-option { grid-template-columns: minmax(0, 1fr) 62px 30px 78px; gap: 4px; padding: 12px 8px; min-height: 52px; font-size: 0.82rem; }
+      .mode-travel-time, .mode-moco-km { font-size: 0.8rem; white-space: nowrap; }
       .mode-col-headers .hd-d { display: none; }
       .mode-col-headers .hd-m { display: inline; }
       .mode-name { gap: 6px; line-height: 1.25; }
@@ -499,7 +499,7 @@
       .mini-trip-arrow { height: 22px; }
       .mini-sum-cell { min-height: 2.1em; line-height: 1.45; }
       .trip-table tbody td { padding-top: 3px !important; padding-bottom: 3px !important; }
-      .mode-option { padding: 8px 10px; min-height: 46px; margin-bottom: 3px; }
+      .mode-option { padding: 8px 8px; min-height: 46px; margin-bottom: 3px; }
       .wallet-cell { padding: 6px 8px; }
       .wallet-grid { gap: 5px; }
       .wallet-cell { padding: 8px; }
@@ -1982,7 +1982,7 @@
         if (logs.length) {
           const mins = logs.reduce((s,t) => s + t.travel_min, 0);
           const moco = logs.reduce((s,t) => s + t.moco_cost, 0);
-          daySummary = `<div class="mini-day-summary"><span style="font-weight:600;color:#bbb">Sum</span><br>${mins} min.<br>${moco.toFixed(1)} MoCo</div>`;
+          daySummary = `<div class="mini-day-summary"><span style="font-weight:600;color:#bbb">Sum</span><br>${fmtMin(mins)}.<br>${moco.toFixed(1)} MoCo</div>`;
         }
       }
 
@@ -2000,7 +2000,7 @@
       if (!logs.length) return `<div class="mini-sum-cell"><br>&nbsp;</div>`;
       const mins = logs.reduce((s,t) => s + t.travel_min, 0);
       const moco = logs.reduce((s,t) => s + t.moco_cost, 0);
-      return `<div class="mini-sum-cell">${mins} min.<br>${moco.toFixed(1)} MoCo</div>`;
+      return `<div class="mini-sum-cell">${fmtMin(mins)}.<br>${moco.toFixed(1)} MoCo</div>`;
     }).join('');
 
     const summaryRow = `
@@ -2065,7 +2065,7 @@
       const cost = (mode.mocoKm * m.trip.distance * 2).toFixed(2);
       return `<div class="mode-option" id="mode-${mode.id}" onclick="selectMode('${mode.id}')">
         <div class="mode-name">${MODE_ICONS[mode.id] ?? ''}<div class="mode-radio"></div>${mode.label}</div>
-        <div class="mode-travel-time">${travelTimes[mode.id].out} min</div>
+        <div class="mode-travel-time">${fmtMin(travelTimes[mode.id].out)}</div>
         <div class="mode-moco-km">${mode.mocoKm.toFixed(2)}</div>
         <div class="mode-cost">${cost + ' MoCo'}</div>
       </div>`;
@@ -2165,11 +2165,11 @@
         <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#aaa;margin-bottom:8px">Daily summary</div>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:2px;text-align:center;row-gap:4px">
           ${DAYS.slice(0, 5).map(d => `<div style="font-size:0.65rem;color:#aaa;font-weight:600">${d}</div>`).join('')}
-          ${dayData.map(d => `<div style="font-size:0.75rem;color:${d.active ? '#444' : '#ccc'}">${d.active ? d.mins + ' min.' : '—'}</div>`).join('')}
+          ${dayData.map(d => `<div style="font-size:0.75rem;color:${d.active ? '#444' : '#ccc'}">${d.active ? fmtMin(d.mins) + '.' : '—'}</div>`).join('')}
           ${dayData.map(d => `<div style="font-size:0.75rem;color:${d.active ? '#888' : '#ccc'}">${d.active ? d.moco.toFixed(1) + ' MoCo' : ''}</div>`).join('')}
         </div>
         <div style="border-top:1px solid #e8e8e8;margin-top:8px;padding-top:6px;display:flex;justify-content:space-between;font-size:0.82rem">
-          <span style="color:#aaa">Total travel time</span><strong style="color:#444">${totalMins} min.</strong>
+          <span style="color:#aaa">Total travel time</span><strong style="color:#444">${fmtMin(totalMins)}.</strong>
         </div>
       </div>
       <div style="background:#f9f9f9;border-radius:10px;padding:12px 14px;margin-bottom:10px">
@@ -2326,6 +2326,14 @@
     };
     downloadFile(JSON.stringify(payload, null, 2), `moco_${sessionId}.json`, 'application/json');
   }
+  // Display only: 65 → "1 h 5 min", 120 → "2 h", 45 → "45 min" (data stays in minutes)
+  function fmtMin(n) {
+    n = Math.round(n);
+    if (n < 60) return n + ' min';
+    const h = Math.floor(n / 60), m = n % 60;
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+
   function drawArrows(gridEl, svgEl) {
     const grid = gridEl || document.getElementById('exp-mini-grid');
     const svg  = svgEl  || document.getElementById('mini-arrows-svg');
@@ -2366,7 +2374,7 @@
       if (tMin) {
         const mx = +((x1 + x2) / 2).toFixed(1);
         const my = +(y1 + (y2 - y1) * 0.38).toFixed(1);
-        const label = `${tMin} min.`;
+        const label = `${fmtMin(+tMin)}.`;
         const tw = label.length * 4.5 + 6;
         paths.push(`<rect x="${mx - tw / 2}" y="${my - 6}" width="${tw}" height="12" rx="2" fill="white"/>`);
         paths.push(`<text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="8" font-family="system-ui,sans-serif" fill="#999">${label}</text>`);
