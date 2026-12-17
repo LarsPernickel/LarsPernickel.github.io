@@ -391,13 +391,14 @@
     .wallet-cell .w-value { font-size: 0.88rem; font-weight: 600; }
 
     .mode-col-headers {
-      display: grid; grid-template-columns: 1fr 72px 100px;
-      font-size: 0.72rem; color: #aaa; padding: 0 14px 6px 38px;
+      display: grid; grid-template-columns: 1fr 84px 62px 100px; align-items: end;
+      font-size: 0.72rem; color: #aaa; padding: 0 14px 6px 38px; line-height: 1.25;
     }
     .mode-col-headers span:not(:first-child) { text-align: right; }
+    .mode-col-headers .hd-m { display: none; }
 
     .mode-option {
-      display: grid; grid-template-columns: 1fr 72px 100px;
+      display: grid; grid-template-columns: 1fr 84px 62px 100px;
       align-items: center; gap: 8px;
       padding: 9px 14px; border: 1.5px solid #e5e5e5;
       border-radius: 8px; cursor: pointer; margin-bottom: 4px;
@@ -484,10 +485,22 @@
       .guide-card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
       .guide-card-view { padding: 10px; max-width: none; }
       /* mode rows must fit a phone (also used on the real experiment screen) */
-      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 46px 84px; padding: 0 10px 6px 30px; gap: 6px; }
-      .mode-option { grid-template-columns: minmax(0, 1fr) 46px 84px; gap: 6px; padding: 12px 10px; min-height: 52px; }
+      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 56px 34px 72px; padding: 0 10px 6px 30px; gap: 5px; font-size: 0.66rem; }
+      .mode-option { grid-template-columns: minmax(0, 1fr) 56px 34px 72px; gap: 5px; padding: 12px 10px; min-height: 52px; font-size: 0.82rem; }
+      .mode-travel-time, .mode-moco-km { font-size: 0.8rem; }
+      .mode-col-headers .hd-d { display: none; }
+      .mode-col-headers .hd-m { display: inline; }
       .mode-name { gap: 6px; line-height: 1.25; }
       .mode-cost { white-space: nowrap; }
+      /* compact experiment screen: aim for one phone screen without scrolling */
+      #s-experiment { padding-top: 14px; padding-bottom: 12px; }
+      .exp-section { margin-bottom: 8px; }
+      .exp-section-label { margin-bottom: 4px; }
+      .mini-trip-arrow { height: 22px; }
+      .mini-sum-cell { min-height: 2.1em; line-height: 1.45; }
+      .trip-table tbody td { padding-top: 3px !important; padding-bottom: 3px !important; }
+      .mode-option { padding: 8px 10px; min-height: 46px; margin-bottom: 3px; }
+      .wallet-cell { padding: 6px 8px; }
       .wallet-grid { gap: 5px; }
       .wallet-cell { padding: 8px; }
     }
@@ -839,7 +852,7 @@
       <div class="guide-card-view"></div>
     </div>
     <div class="guide-card">
-      <div class="guide-card-text"><strong>4. Mode choice</strong> shows bike, public transport, and car, each with the MoCo cost for this trip.</div>
+      <div class="guide-card-text"><strong>4. Mode choice</strong> shows bike, public transport, and car with the MoCo cost for the whole round trip, there and back. You only see the travel time of the departure trip: as in real life, you don't know in advance how long the way back will take.</div>
       <div class="guide-card-view"></div>
     </div>
   </div>
@@ -880,7 +893,7 @@
   <div class="exp-section">
     <div class="exp-section-label" id="exp-mode-section-label">4 Transport mode</div>
     <div class="mode-col-headers" id="exp-mode-col-headers">
-      <span>Mode</span><span>MoCo/km</span><span>Trip cost</span>
+      <span>Mode</span><span>Travel time<br>(departure)</span><span><span class="hd-d">MoCo/km</span><span class="hd-m">MoCo<br>/km</span></span><span>Trip cost</span>
     </div>
     <div id="exp-modes"></div>
   </div>
@@ -2029,13 +2042,6 @@
             <td style="text-align:right;padding:3px 0">${m.trip.temp} °C</td>
             <td style="text-align:right;padding:3px 0;padding-left:16px">${m.returnTrip.temp} °C</td>
           </tr>
-          ${m.modes.map(mode =>
-            `<tr>
-              <td style="color:#888;padding:3px 0">Travel time (${mode.label})</td>
-              <td style="text-align:right;padding:3px 0">${travelTimes[mode.id].out} min</td>
-              <td style="text-align:right;padding:3px 0;padding-left:16px;color:#bbb">—</td>
-            </tr>`
-          ).join('')}
           <tr>
             <td style="color:#888;padding:3px 0">Distance</td>
             <td style="text-align:right;padding:3px 0" colspan="2">${m.trip.distance} km (one way)</td>
@@ -2059,6 +2065,7 @@
       const cost = (mode.mocoKm * m.trip.distance * 2).toFixed(2);
       return `<div class="mode-option" id="mode-${mode.id}" onclick="selectMode('${mode.id}')">
         <div class="mode-name">${MODE_ICONS[mode.id] ?? ''}<div class="mode-radio"></div>${mode.label}</div>
+        <div class="mode-travel-time">${travelTimes[mode.id].out} min</div>
         <div class="mode-moco-km">${mode.mocoKm.toFixed(2)}</div>
         <div class="mode-cost">${cost + ' MoCo'}</div>
       </div>`;
