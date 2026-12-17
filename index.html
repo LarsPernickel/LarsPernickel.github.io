@@ -1246,7 +1246,7 @@
     return a;
   }
 
-  // Randomised block of 2000 delays matching the experimental probability distribution.
+  // Randomised block of 2000 public-transport delays matching the experimental probability distribution.
   // Block composition: 973×0 min, 728×[1-2], 234×[3-5], 65×[6-30].
   let _delayBlock = [];
   function sampleDelay() {
@@ -1578,8 +1578,9 @@
       const baseRet = mode.id === 'car'
         ? carTravelMin(dist, dayIndex, returnTime)
         : Math.round(dist * (mode.id === 'pt' ? 5 : 4));
-      const out = Math.max(1, Math.round(baseOut - DELAY_EV + sampleDelay()));
-      const ret = Math.max(1, Math.round(baseRet - DELAY_EV + sampleDelay()));
+      // Delays apply to public transport only (car has its own time-dependent speed table, bike is deterministic)
+      const out = mode.id === 'pt' ? Math.max(1, Math.round(baseOut - DELAY_EV + sampleDelay())) : Math.max(1, baseOut);
+      const ret = mode.id === 'pt' ? Math.max(1, Math.round(baseRet - DELAY_EV + sampleDelay())) : Math.max(1, baseRet);
       times[mode.id] = { out, ret, total: out + ret };
     }
     _pendingTravelTimes = { key: dayKey, times };
