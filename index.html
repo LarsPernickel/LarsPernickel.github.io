@@ -602,7 +602,7 @@
 <div class="card screen" id="s-about-you">
   <button class="btn-back" onclick="show('s-overview')">← Back</button>
   <div class="progress" id="prog-1"></div>
-  <div class="section-label">Part 1 — Survey (1 / 4)</div>
+  <div class="section-label">Pre-survey — Part 1 / 4</div>
   <h1>Personal Information</h1>
   <p class="subtitle">These questions help us understand your background. All answers are anonymous.</p>
 
@@ -650,7 +650,7 @@
 <div class="card screen" id="s-household">
   <button class="btn-back" onclick="show('s-about-you')">← Back</button>
   <div class="progress" id="prog-2"></div>
-  <div class="section-label">Part 1 — Survey (2 / 4)</div>
+  <div class="section-label">Pre-survey — Part 2 / 4</div>
   <h1>Household & Transport</h1>
   <p class="subtitle" style="margin-bottom:24px;"> </p>
 
@@ -693,7 +693,7 @@
 <div class="card screen" id="s-car">
   <button class="btn-back" onclick="show('s-household')">← Back</button>
   <div class="progress" id="prog-3"></div>
-  <div class="section-label">Part 2 — Mobility decisions (3 / 4)</div>
+  <div class="section-label">Pre-survey — Part 3 / 4</div>
   <h1>Car Access</h1>
   <p class="subtitle" style="margin-bottom:24px;"> </p>
 
@@ -732,7 +732,7 @@
 <div class="card screen" id="s-diary">
   <button class="btn-back" onclick="show('s-car')">← Back</button>
   <div class="progress" id="prog-4"></div>
-  <div class="section-label">Part 2 — Mobility decisions (4 / 4)</div>
+  <div class="section-label">Pre-survey — Part 4 / 4</div>
   <h1>Travel Diary</h1>
   <p class="subtitle">Tell us about your typical work commute — how often you travel, your usual arrival and return times, and the distance.</p>
 
@@ -1045,6 +1045,31 @@
     diaryTimes[p].sort();
     renderTimes(p);
   }
+
+  // Touch devices: a picked time is added directly (no extra tap on "+ Add time").
+  // The native wheel can fire several change events while scrolling, so we wait for a short pause
+  // and replace an entry that was auto-added a moment ago.
+  const _autoAdded = { 'work': null, 'home-arrival': null };
+  ['work', 'home-arrival'].forEach(p => {
+    const el = document.getElementById('time-input-' + p);
+    if (!el) return;
+    let timer;
+    el.addEventListener('change', () => {
+      if (!window.matchMedia('(pointer: coarse)').matches) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const t = el.value;
+        if (!t || diaryTimes[p].includes(t)) return;
+        const last = _autoAdded[p];
+        if (last && Date.now() - last.ts < 2000) diaryTimes[p] = diaryTimes[p].filter(x => x !== last.t);
+        if (diaryTimes[p].length >= MAX_DIARY_TIMES) return;
+        diaryTimes[p].push(t);
+        diaryTimes[p].sort();
+        renderTimes(p);
+        _autoAdded[p] = { t, ts: Date.now() };
+      }, 600);
+    });
+  });
 
   function removeTime(p, t) {
     diaryTimes[p] = diaryTimes[p].filter(x => x !== t);
