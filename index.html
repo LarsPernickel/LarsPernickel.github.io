@@ -485,12 +485,13 @@
       .guide-card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
       .guide-card-view { padding: 10px; max-width: none; }
       /* mode rows must fit a phone (also used on the real experiment screen) */
-      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 62px 30px 78px; padding: 0 8px 6px 30px; gap: 4px; font-size: 0.66rem; }
-      .mode-option { grid-template-columns: minmax(0, 1fr) 62px 30px 78px; gap: 4px; padding: 12px 8px; min-height: 52px; font-size: 0.82rem; }
-      .mode-travel-time, .mode-moco-km { font-size: 0.8rem; white-space: nowrap; }
+      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 60px 32px 74px; padding: 0 8px 6px 30px; gap: 9px; font-size: 0.66rem; }
+      .mode-option { grid-template-columns: minmax(0, 1fr) 60px 32px 74px; gap: 9px; padding: 12px 8px; min-height: 52px; font-size: 0.82rem; }
+      .mode-travel-time, .mode-moco-km { font-size: 0.78rem; white-space: nowrap; }
       .mode-col-headers .hd-d { display: none; }
       .mode-col-headers .hd-m { display: inline; }
-      .mode-name { gap: 6px; line-height: 1.25; }
+      .mode-name { gap: 5px; line-height: 1.15; }
+      .mode-label { width: min-content; }   /* "Public transport" always on two lines */
       .mode-cost { white-space: nowrap; }
       /* compact experiment screen: aim for one phone screen without scrolling */
       #s-experiment { padding-top: 14px; padding-bottom: 12px; }
@@ -499,10 +500,18 @@
       .mini-trip-arrow { height: 22px; }
       .mini-sum-cell { min-height: 2.1em; line-height: 1.45; }
       .trip-table tbody td { padding-top: 3px !important; padding-bottom: 3px !important; }
-      .mode-option { padding: 8px 8px; min-height: 46px; margin-bottom: 3px; }
+      .mode-option { padding: 7px 8px; min-height: 46px; margin-bottom: 3px; }
       .wallet-cell { padding: 6px 8px; }
       .wallet-grid { gap: 5px; }
       .wallet-cell { padding: 8px; }
+    }
+    @media (max-width: 380px) {
+      .mode-name svg { width: 18px; height: 18px; }
+      .mode-name { gap: 4px; }
+      .mode-radio { width: 14px; height: 14px; }
+      .mode-col-headers { padding-left: 24px; }
+      .mode-option { grid-template-columns: minmax(0, 1fr) 58px 28px 76px; gap: 8px; }
+      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 58px 28px 76px; gap: 8px; }
     }
   </style>
 </head>
@@ -2064,7 +2073,7 @@
     document.getElementById('exp-modes').innerHTML = m.modes.map(mode => {
       const cost = (mode.mocoKm * m.trip.distance * 2).toFixed(2);
       return `<div class="mode-option" id="mode-${mode.id}" onclick="selectMode('${mode.id}')">
-        <div class="mode-name">${MODE_ICONS[mode.id] ?? ''}<div class="mode-radio"></div>${mode.label}</div>
+        <div class="mode-name">${MODE_ICONS[mode.id] ?? ''}<div class="mode-radio"></div><span class="mode-label">${mode.label}</span></div>
         <div class="mode-travel-time">${fmtMin(travelTimes[mode.id].out)}</div>
         <div class="mode-moco-km">${mode.mocoKm.toFixed(2)}</div>
         <div class="mode-cost">${cost + ' MoCo'}</div>
