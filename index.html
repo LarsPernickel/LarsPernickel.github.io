@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Travel Study</title>
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -456,6 +455,37 @@
     #busy-overlay .busy-text { font-size: 0.95rem; color: #333; line-height: 1.5; max-width: 320px; }
     #busy-overlay .busy-sub { font-size: 0.8rem; color: #888; }
     @keyframes busy-spin { to { transform: rotate(360deg); } }
+    /* ── Mobile, step A: questionnaire screens (phones only; desktop unchanged) ── */
+    @media (max-width: 640px) {
+      html { -webkit-text-size-adjust: 100%; }
+      body { padding: 8px; min-height: 100dvh; }
+      .card { padding: 20px 16px; border-radius: 10px; }
+      h1 { font-size: 1.25rem; }
+      /* iOS Safari zooms into any focused field with font-size < 16px */
+      input[type="number"], input[type="text"], input[type="time"], select, textarea, .purpose-block select { font-size: 16px; }
+      /* larger tap targets */
+      .option { padding: 12px 12px; }
+      .btn-primary, .btn-add { min-height: 46px; }
+    }
+    /* ── Guide: one card per section (explanation + live copy of the section) ── */
+    #s-exp-tutorial { max-height: none !important; }
+    #guide-cards { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+    .guide-card { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start;
+                  border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 14px 16px; }
+    .guide-card-text { font-size: 0.85rem; color: #333; line-height: 1.55; padding-top: 4px; }
+    .guide-card-view { pointer-events: none; position: relative; cursor: default; opacity: 0.92; user-select: none; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px 14px; max-width: 520px; width: 100%; }
+    .guide-card-view::after { content: "EXAMPLE"; position: absolute; top: 8px; right: 10px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; color: #7a5a00; background: #fff3c4; border-radius: 4px; padding: 2px 6px; }
+    @media (max-width: 640px) {
+      .guide-card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+      .guide-card-view { padding: 10px; max-width: none; }
+      /* mode rows must fit a phone (also used on the real experiment screen) */
+      .mode-col-headers { grid-template-columns: minmax(0, 1fr) 46px 84px; padding: 0 10px 6px 30px; gap: 6px; }
+      .mode-option { grid-template-columns: minmax(0, 1fr) 46px 84px; gap: 6px; padding: 12px 10px; min-height: 52px; }
+      .mode-name { gap: 6px; line-height: 1.25; }
+      .mode-cost { white-space: nowrap; }
+      .wallet-grid { gap: 5px; }
+      .wallet-cell { padding: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -789,20 +819,23 @@
     <strong>This experiment introduces MobilityCoins (MoCo),</strong> a virtual currency representing the environmental cost of each trip. MoCo costs come on top of regular transport costs and do not replace them. Each week you receive a fresh MoCo budget. Greener options are cheaper in MoCo while more carbon-intensive ones are more expensive. At the end of each week your remaining coins are automatically sold at the current daily rate. If you have used more than your budget, the shortfall is automatically purchased.
   </div>
 
-  <!-- Two-column: preview left, callouts right -->
-  <div id="guide-preview-grid" style="display:grid;grid-template-columns:1fr 320px;gap:24px;flex:0 0 auto;width:100%;min-height:0;align-items:stretch;margin-bottom:8px;position:relative">
-
-    <!-- Preview -->
-    <div id="guide-screenshot-wrap" style="background:#f0f0f0;border-radius:10px;display:flex;align-items:center;justify-content:center;border:1.5px dashed #ccc">
-      <span style="color:#aaa;font-size:0.85rem">Sample screenshot</span>
+  <!-- One card per section: explanation + live (non-interactive) copy of that section -->
+  <div id="guide-cards">
+    <div class="guide-card">
+      <div class="guide-card-text"><strong>1. Weekly schedule</strong> shows all trips at a glance. The current trip is highlighted. Completed days show travel times and MoCo spent.</div>
+      <div class="guide-card-view"></div>
     </div>
-
-    <!-- Callouts -->
-    <div id="guide-callouts" style="position:relative">
-      <div style="font-size:0.82rem;color:#333;line-height:1.5"><strong>1. Weekly schedule</strong> shows all trips at a glance. The current trip is highlighted. Completed days show travel times and MoCo spent.</div>
-      <div style="font-size:0.82rem;color:#333;line-height:1.5"><strong>2. Trip info</strong> shows the arrival time, distance, and weather for this trip.</div>
-      <div style="font-size:0.82rem;color:#333;line-height:1.5"><strong>3. MoCo wallet</strong> shows your current balance (renewed each week), the exchange rate, and your EUR balance. EUR balance reflects what you would spend or earn in this system.</div>
-      <div style="font-size:0.82rem;color:#333;line-height:1.5"><strong>4. Mode choice</strong> shows bike, public transport, and car, each with the MoCo cost for this trip.</div>
+    <div class="guide-card">
+      <div class="guide-card-text"><strong>2. Trip info</strong> shows the arrival time, distance, and weather for this trip.</div>
+      <div class="guide-card-view"></div>
+    </div>
+    <div class="guide-card">
+      <div class="guide-card-text"><strong>3. MoCo wallet</strong> shows your current balance (renewed each week), the exchange rate, and your EUR balance. EUR balance reflects what you would spend or earn in this system.</div>
+      <div class="guide-card-view"></div>
+    </div>
+    <div class="guide-card">
+      <div class="guide-card-text"><strong>4. Mode choice</strong> shows bike, public transport, and car, each with the MoCo cost for this trip.</div>
+      <div class="guide-card-view"></div>
     </div>
   </div>
 
@@ -860,19 +893,16 @@
 <div class="card screen" id="s-done">
   <div style="text-align:center;margin-bottom:24px">
     <div style="font-size:2.5rem;margin-bottom:12px">✓</div>
-    <h1 style="margin-bottom:8px">Study complete!</h1>
+    <h1 style="margin-bottom:8px">Almost done!</h1>
     <p style="color:#888;font-size:0.9rem">You finished all 16 weeks. Here's your summary.</p>
   </div>
   <div id="done-body"></div>
-  <p style="color:#555;font-size:0.88rem;line-height:1.6;margin-top:24px;padding-top:16px;border-top:1px solid #f0f0f0">
-    Thank you for participating in this study. Your responses have been recorded and will contribute to research on sustainable mobility at the Technical University of Munich.
-  </p>
-  <button id="btn-back-to-start" class="btn-primary" style="margin-top:20px;opacity:0.3;pointer-events:none" onclick="show('s-welcome')">← Back to start</button>
 </div>
 
 <script>
   const DEV_MODE = false; // set to false before deployment to hide test controls
-  const GROUP    = ['A', 'B', 'C'][Math.floor(Math.random() * 3)];
+  // group draw (everyone, incl. participants): 20 % A, 40 % B, 40 % C
+  const GROUP    = ['A', 'B', 'B', 'C', 'C'][Math.floor(Math.random() * 5)];
 
   // Budget multipliers [wk1..wk16] as fraction of personal car cost (all 16 weeks have MoCo)
   const GROUP_PHASES = {
@@ -1751,8 +1781,21 @@
       <circle cx="6.5" cy="17" r="2"/>
       <circle cx="17.5" cy="17" r="2"/>
     </svg>`,
-    pt:   `<span class="material-icons" style="font-size:20px;flex-shrink:0">directions_bus</span>`,
-    bike: `<span class="material-icons" style="font-size:20px;flex-shrink:0">directions_bike</span>`,
+    pt:   `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+      <rect x="4" y="3.5" width="16" height="13.5" rx="2.5"/>
+      <line x1="4" y1="10.5" x2="20" y2="10.5"/>
+      <line x1="7" y1="17" x2="7" y2="20"/>
+      <line x1="17" y1="17" x2="17" y2="20"/>
+      <circle cx="8" cy="13.8" r="0.7"/>
+      <circle cx="16" cy="13.8" r="0.7"/>
+    </svg>`,
+    bike: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+      <circle cx="6" cy="16" r="3.5"/>
+      <circle cx="18" cy="16" r="3.5"/>
+      <path d="M6 16 9.5 8.5H14.5L18 16"/>
+      <path d="M9.5 8.5 12.5 16 14.5 8.5"/>
+      <line x1="8" y1="6.5" x2="11" y2="6.5"/>
+    </svg>`,
   };
 
   // MoCo emission factors per mode (from PDF table)
@@ -1800,77 +1843,34 @@
     }
     renderExperiment(buildTripM());
 
-    // Build non-interactive preview in guide
-    const expEl  = document.getElementById('s-experiment');
-    const wrap   = document.getElementById('guide-screenshot-wrap');
-    const preview = document.createElement('div');
-    preview.setAttribute('aria-hidden', 'true');
-    preview.style.cssText = 'pointer-events:none;user-select:none;padding:28px 32px;width:560px;transform-origin:top left;background:white;';
-    preview.innerHTML = expEl.innerHTML;
-    preview.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    // Fill the guide cards with non-interactive copies of the four experiment sections
+    const expEl = document.getElementById('s-experiment');
+    const cardViews = document.querySelectorAll('#guide-cards .guide-card-view');
+    expEl.querySelectorAll('.exp-section').forEach((sec, i) => {
+      if (!cardViews[i]) return;
+      const copy = sec.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      copy.style.marginBottom = '0';
+      cardViews[i].innerHTML = '';
+      cardViews[i].setAttribute('aria-hidden', 'true');
+      cardViews[i].appendChild(copy);
+    });
 
     // Restore real experiment state (day 1 active, no fake logs)
     tripLog = _savedLog;
     Object.assign(expState, _savedState);
     renderExperiment(buildTripM());
-    // Add extra breathing room after section 3 (MoCo wallet) so callout 3 has vertical space
-    const sections = preview.querySelectorAll('.exp-section');
-    if (sections[2]) sections[2].style.marginBottom = '56px';
-    if (sections[3]) sections[3].style.marginBottom = '0';
-    wrap.innerHTML = '';
-    wrap.style.cssText = 'overflow:hidden;border-radius:10px;border:1.5px solid #e5e5e5;box-shadow:0 2px 8px rgba(0,0,0,0.07);position:relative;';
-    wrap.appendChild(preview);
-    requestAnimationFrame(() => {
-      drawArrows(preview.querySelector('.mini-grid'), preview.querySelector('.mini-arrows-svg'));
 
-      const scale = Math.min(wrap.offsetWidth * 0.85 / 560, wrap.offsetHeight / preview.offsetHeight);
-      preview.style.transform = `scale(${scale})`;
-      preview.style.width = '560px';
-      const scaledH = Math.round(preview.offsetHeight * scale);
-      wrap.style.height = scaledH + 'px';
-
-      // Align callouts to actual section label positions in the scaled preview
-      const calloutsCol = document.getElementById('guide-callouts');
-      calloutsCol.style.height = scaledH + 'px';
-      const wrapRect     = wrap.getBoundingClientRect();
-      const labels       = preview.querySelectorAll('.exp-section-label');
-      const calloutDivs  = calloutsCol.querySelectorAll(':scope > div');
-      labels.forEach((label, i) => {
-        if (!calloutDivs[i]) return;
-        const top = label.getBoundingClientRect().top - wrapRect.top;
-        const extra = 0;
-        calloutDivs[i].style.position = 'absolute';
-        calloutDivs[i].style.top      = Math.round(top) + extra + 'px';
-        calloutDivs[i].style.left     = '0';
-        calloutDivs[i].style.right    = '0';
-      });
-      // Anti-overlap: push callouts down if they collide with the previous one
-      let minTop = 0;
-      calloutDivs.forEach(div => {
-        const t = Math.max(parseInt(div.style.top), minTop);
-        div.style.top = t + 'px';
-        minTop = t + div.offsetHeight + 16;
-      });
-
-      // Draw full-width horizontal rules at each section boundary
-      const grid = document.getElementById('guide-preview-grid');
-      document.getElementById('guide-connector-svg')?.remove();
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.id = 'guide-connector-svg';
-      svg.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
-      grid.appendChild(svg);
-      const gridRect = grid.getBoundingClientRect();
-      labels.forEach((label, i) => {
-        const lRect = label.getBoundingClientRect();
-        const y = lRect.top - gridRect.top - 6;
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', 0);   line.setAttribute('y1', y);
-        line.setAttribute('x2', gridRect.width); line.setAttribute('y2', y);
-        line.setAttribute('stroke', '#bbb');
-        line.setAttribute('stroke-width', '1.5');
-        svg.appendChild(line);
-      });
-    });
+    // Arrows in the schedule copy need a laid-out grid → draw after the screen is visible
+    const _drawGuideArrows = () => {
+      const g = document.querySelector('#guide-cards .mini-grid');
+      const v = document.querySelector('#guide-cards .mini-arrows-svg');
+      try { drawArrows(g, v); } catch (e) { console.warn(e); }
+    };
+    requestAnimationFrame(_drawGuideArrows);
+    setTimeout(_drawGuideArrows, 250);
+    if (!window._guideResizeBound) { window._guideResizeBound = true; window.addEventListener('resize', _drawGuideArrows); }
 
     show('s-exp-tutorial');
   }
@@ -2093,23 +2093,14 @@
       <div style="background:#f9f9f9;border-radius:10px;padding:12px 14px;margin-bottom:16px">
         <div class="ws-row"><span><strong>Final EUR balance</strong></span><strong style="color:${balColor}">${balSign}€${Math.abs(expState.eurBalance).toFixed(2)}</strong></div>
       </div>
+      <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:14px 16px;margin-bottom:12px;color:#78350f;font-size:0.88rem;line-height:1.6">
+        <strong style="display:block;font-size:0.95rem;margin-bottom:4px">⚠ Your responses are not saved yet</strong>
+        Click the button below. Microsoft Forms opens with your data already filled in. Please do not change anything there and click <strong>Submit</strong> at the bottom of that page. Only then is your participation counted.
+      </div>
       <div style="display:flex;gap:8px;flex-direction:column">
-        <button id="btn-submit-forms" onclick="submitToForms()" class="btn-primary" style="flex:1">→ Submit your responses</button>
-        ${DEV_MODE ? '<div id="enc-size-info" style="font-size:0.75rem;color:#aaa;text-align:center;margin-top:2px">Measuring encoded size…</div>' : ''}
+        <button id="btn-submit-forms" onclick="submitToForms()" class="btn-primary" style="flex:1">→ Continue to Microsoft Forms to submit</button>
       </div>
     `;
-    if (DEV_MODE) {
-      compressToBase64url(buildCSVText(true)).then(enc => {
-        const url = new URL(FORM_URL);
-        splitForForms(enc).forEach((part, i) => url.searchParams.set(FORM_FIELDS[i] ?? 'overflow', part));
-        const el = document.getElementById('enc-size-info');
-        const ok = enc.length <= FORMS_TOTAL_LIMIT;
-        if (el) el.innerHTML =
-          `Encoded: <strong style="color:${ok ? '#16a34a' : '#dc2626'}">${enc.length}</strong> / ${FORMS_TOTAL_LIMIT} chars ` +
-          `(${FORM_FIELDS.length} field${FORM_FIELDS.length > 1 ? 's' : ''} × ${FORMS_CHAR_LIMIT}) &nbsp;|&nbsp; ` +
-          `URL: ${url.toString().length} chars &nbsp; ${ok ? '✓' : '⚠ EXCEEDS LIMIT'}`;
-      });
-    }
   }
 
   function renderWeekSummary(s) {
@@ -2267,7 +2258,7 @@
       const encoded = await compressToBase64url(csv);
 
       if (encoded.length > FORMS_TOTAL_LIMIT) {
-        if (btn) { btn.disabled = false; btn.textContent = '→ Submit your responses'; }
+        if (btn) { btn.disabled = false; btn.textContent = '→ Continue to Microsoft Forms to submit'; }
         alert(
           `Your data could not be submitted automatically.\n\n` +
           `Encoded size: ${encoded.length} characters (limit: ${FORMS_TOTAL_LIMIT}).\n\n` +
@@ -2280,7 +2271,7 @@
       splitForForms(encoded).forEach((part, i) => url.searchParams.set(FORM_FIELDS[i], part));
       window.location.href = url.toString();
     } catch (e) {
-      if (btn) { btn.disabled = false; btn.textContent = '→ Submit your responses'; }
+      if (btn) { btn.disabled = false; btn.textContent = '→ Continue to Microsoft Forms to submit'; }
       alert('Error preparing submission: ' + e.message);
     }
   }
