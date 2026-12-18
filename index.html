@@ -1640,7 +1640,7 @@
   })();
   const MOCO_BASE = GROUP_PRICES[GROUP];
   function dailyPrice(weekIdx, dayIdx) {
-    if (GROUP === 'A') return MOCO_BASE;
+    if (GROUP === 'A' || weekIdx === 0) return GROUP === 'A' ? MOCO_BASE : 0;   // week 1 = baseline: price 0 in every group
     return +(MOCO_BASE * (1 + PRICE_STATES[PRICE_STATE_PATH[weekIdx * 7 + dayIdx]])).toFixed(4);
   }
 
